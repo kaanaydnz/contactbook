@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using CetContact.Data;
 using CetContact.Models;
 using ContactPhone = CetContact.Models.ContactPhone;
+using System.Text.RegularExpressions;
 
 namespace CetContact.ViewModels;
 
@@ -140,6 +141,20 @@ public partial class ContactViewModel : ObservableObject
                 "Name is required.",
                 "OK");
             return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Email))
+        {
+            string emailPattern = @"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$";
+
+            if (!Regex.IsMatch(Email.Trim(), emailPattern))
+            {
+                await Shell.Current.DisplayAlert(
+                    "Invalid Email",
+                    "Please enter a valid email address.",
+                    "OK");
+                return;
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(Phone))

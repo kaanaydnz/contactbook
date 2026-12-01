@@ -7,7 +7,7 @@
              x:Name="RootPage"
              x:DataType="vm:ContactViewModel">
 
-    <Grid RowDefinitions="Auto,*"
+    <Grid RowDefinitions="Auto,Auto,*"
           Padding="16"
           RowSpacing="12">
 
@@ -103,8 +103,12 @@
         </ScrollView>
 
         <!-- Contact List -->
-        <CollectionView Grid.Row="1"
-                        ItemsSource="{Binding Contacts}"
+        <SearchBar Grid.Row="1"
+                   Placeholder="Search by name, phone, or email"
+                   Text="{Binding SearchText}"/>
+
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding FilteredContacts}"
                         SelectionMode="Single"
                         SelectedItem="{Binding SelectedContact}">
 

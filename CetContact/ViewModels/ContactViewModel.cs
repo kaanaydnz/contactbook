@@ -7,6 +7,8 @@ using CetContact.Data;
 using CetContact.Models;
 using ContactPhone = CetContact.Models.ContactPhone;
 using System.Text.RegularExpressions;
+using System.Linq;
+using System.Collections.Generic;
 
 namespace CetContact.ViewModels;
 
@@ -21,7 +23,7 @@ public partial class ContactViewModel : ObservableObject
     }
 
     public ObservableCollection<PhoneContact> Contacts { get; } = [];
-
+    public ObservableCollection<PhoneContact> FilteredContacts { get; } = [];
     public ObservableCollection<ContactPhone> PhoneNumbers { get; } = [];
 
     [ObservableProperty]
@@ -38,7 +40,21 @@ public partial class ContactViewModel : ObservableObject
     public partial PhoneContact? SelectedContact { get; set; }
 
     public string SaveButtonText => SelectedContact == null ? "Add" : "Update";
+    private string _searchText = "";
 
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText != value)
+            {
+                _searchText = value;
+                OnPropertyChanged(nameof(SearchText));
+                SearchContacts();
+            }
+        }
+    }
     partial void OnSelectedContactChanged(PhoneContact? value)
     {
         Name = value?.Name ?? "";
@@ -66,6 +82,33 @@ public partial class ContactViewModel : ObservableObject
         }
     }
 
+    private void SearchContacts()
+    {
+        FilteredContacts.Clear();
+
+        string search = SearchText.Trim();
+
+        IEnumerable<PhoneContact> results;
+
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            results = Contacts;
+        }
+        else
+        {
+            results = Contacts.Where(contact =>
+                (contact.Name?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (contact.Email?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (contact.PhoneNumber?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+            );
+        }
+
+        foreach (var contact in results)
+        {
+            FilteredContacts.Add(contact);
+        }
+    }
+
     private void LoadContacts()
     {
         Contacts.Clear();
@@ -81,6 +124,8 @@ public partial class ContactViewModel : ObservableObject
 
             Contacts.Add(contact);
         }
+
+        SearchContacts();
     }
 
     [RelayCommand]

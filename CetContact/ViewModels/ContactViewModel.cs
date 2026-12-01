@@ -1,9 +1,11 @@
+
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-
 using CetContact.Data;
 using CetContact.Models;
+using ContactPhone = CetContact.Models.ContactPhone;
 
 namespace CetContact.ViewModels;
 
@@ -16,11 +18,11 @@ public partial class ContactViewModel : ObservableObject
         _database = database;
         LoadContacts();
     }
-    
-    // ObservableCollection tells the list on screen when items are added/removed.
+
     public ObservableCollection<PhoneContact> Contacts { get; } = [];
 
-    // [ObservableProperty] generates the property-changed code for us.
+    public ObservableCollection<ContactPhone> PhoneNumbers { get; } = [];
+
     [ObservableProperty]
     public partial string Name { get; set; } = "";
 
@@ -36,40 +38,174 @@ public partial class ContactViewModel : ObservableObject
 
     public string SaveButtonText => SelectedContact == null ? "Add" : "Update";
 
-    // Runs automatically when SelectedContact changes: copy its values into the form.
     partial void OnSelectedContactChanged(PhoneContact? value)
     {
         Name = value?.Name ?? "";
-        Phone = value?.PhoneNumber ?? "";
+        Phone = "";
         Email = value?.Email ?? "";
+
+        PhoneNumbers.Clear();
+
+        if (value != null)
+        {
+            var phones = _database.GetPhones(value.Id);
+
+            foreach (var phone in phones)
+                PhoneNumbers.Add(phone);
+
+            if (PhoneNumbers.Count == 0 &&
+                !string.IsNullOrWhiteSpace(value.PhoneNumber))
+            {
+                PhoneNumbers.Add(new ContactPhone
+                {
+                    ContactId = value.Id,
+                    PhoneNumber = value.PhoneNumber
+                });
+            }
+        }
     }
 
     private void LoadContacts()
     {
         Contacts.Clear();
+
         foreach (var contact in _database.GetAll())
+        {
+            var phones = _database.GetPhones(contact.Id);
+
+            contact.PhoneNumber = string.Join(
+                ", ",
+                phones.Select(p => p.PhoneNumber)
+            );
+
             Contacts.Add(contact);
+        }
     }
 
-    // [RelayCommand] generates a "SaveCommand" property that buttons can bind to.
     [RelayCommand]
-    private void Save()
+    private async Task AddPhone()
     {
-        if (string.IsNullOrWhiteSpace(Name)) return;
+        if (string.IsNullOrWhiteSpace(Phone))
+        {
+            await Shell.Current.DisplayAlert(
+                "Warning",
+                "Please enter a phone number.",
+                "OK");
+            return;
+        }
+
+        if (!Phone.All(c => c >= '0' && c <= '9'))
+        {
+            await Shell.Current.DisplayAlert(
+                "Invalid Phone Number",
+                "Phone number must contain numeric characters only.",
+                "OK");
+            return;
+        }
+
+        if (Phone.Length > 30)
+        {
+            await Shell.Current.DisplayAlert(
+                "Invalid Phone Number",
+                "Phone number cannot exceed 30 characters.",
+                "OK");
+            return;
+        }
+
+        PhoneNumbers.Add(new ContactPhone
+        {
+            ContactId = SelectedContact?.Id ?? 0,
+            PhoneNumber = Phone
+        });
+
+        Phone = "";
+    }
+
+    [RelayCommand]
+    private void RemovePhone(ContactPhone phone)
+    {
+        if (phone == null)
+            return;
+
+        PhoneNumbers.Remove(phone);
+    }
+
+    [RelayCommand]
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            await Shell.Current.DisplayAlert(
+                "Warning",
+                "Name is required.",
+                "OK");
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Phone))
+        {
+            if (!Phone.All(c => c >= '0' && c <= '9'))
+            {
+                await Shell.Current.DisplayAlert(
+                    "Invalid Phone Number",
+                    "Phone number must contain numeric characters only.",
+                    "OK");
+                return;
+            }
+
+            if (Phone.Length > 30)
+            {
+                await Shell.Current.DisplayAlert(
+                    "Invalid Phone Number",
+                    "Phone number cannot exceed 30 characters.",
+                    "OK");
+                return;
+            }
+
+            PhoneNumbers.Add(new ContactPhone
+            {
+                PhoneNumber = Phone
+            });
+
+            Phone = "";
+        }
+
+        var contact = new PhoneContact
+        {
+            Id = SelectedContact?.Id ?? 0,
+            Name = Name,
+            PhoneNumber = PhoneNumbers.FirstOrDefault()?.PhoneNumber,
+            Email = Email
+        };
 
         if (SelectedContact == null)
-            _database.AddContact(new PhoneContact { Name = Name, PhoneNumber = Phone, Email = Email });
+        {
+            _database.AddContact(contact);
+        }
         else
-            _database.Update(new PhoneContact { Id = SelectedContact.Id, Name = Name, PhoneNumber = Phone, Email = Email });
+        {
+            _database.Update(contact);
+            _database.DeletePhonesForContact(contact.Id);
+        }
+
+        foreach (var phone in PhoneNumbers)
+        {
+            _database.AddPhone(new ContactPhone
+            {
+                ContactId = contact.Id,
+                PhoneNumber = phone.PhoneNumber
+            });
+        }
 
         LoadContacts();
         Clear();
     }
 
     [RelayCommand]
-    private  void Delete()
+    private void Delete()
     {
-        if (SelectedContact == null) return;
+        if (SelectedContact == null)
+            return;
 
         _database.Delete(SelectedContact.Id);
         LoadContacts();
@@ -83,8 +219,6 @@ public partial class ContactViewModel : ObservableObject
         Name = "";
         Phone = "";
         Email = "";
+        PhoneNumbers.Clear();
     }
-    
-    
-
 }

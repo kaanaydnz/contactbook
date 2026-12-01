@@ -1,44 +1,148 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CetContact.MainPage"
              xmlns:models="clr-namespace:CetContact.Models"
              xmlns:vm="clr-namespace:CetContact.ViewModels"
+             x:Class="CetContact.MainPage"
+             x:Name="RootPage"
              x:DataType="vm:ContactViewModel">
 
-    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="16">
+    <Grid RowDefinitions="Auto,*"
+          Padding="16"
+          RowSpacing="12">
 
-        <!-- Form -->
-        <VerticalStackLayout Grid.Row="0" Spacing="8">
-            <Entry Placeholder="Name" Text="{Binding Name}" />
-            <Entry Placeholder="Phone" Keyboard="Telephone" Text="{Binding Phone}" />
-            <Entry Placeholder="Email" Keyboard="Email" Text="{Binding Email}" />
+        <!-- Contact Form -->
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="10">
 
-            <HorizontalStackLayout Spacing="8">
-                <Button Text="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
-                <Button Text="Delete" Command="{Binding DeleteCommand}" BackgroundColor="IndianRed" />
-                <Button Text="Clear" Command="{Binding ClearCommand}" BackgroundColor="Gray" />
-            </HorizontalStackLayout>
-        </VerticalStackLayout>
+                <Label Text="Contact Information"
+                       FontSize="22"
+                       FontAttributes="Bold"/>
 
-        <!-- List -->
+                <Entry Placeholder="Name"
+                       Text="{Binding Name}"/>
+
+                <Entry Placeholder="Phone Number"
+                       Keyboard="Numeric"
+                       Text="{Binding Phone}"/>
+
+                <Button Text="Add Phone Number"
+                        Command="{Binding AddPhoneCommand}"
+                        HorizontalOptions="Start"/>
+
+                <!-- Phone Numbers -->
+                <Border Stroke="#D0D0D0"
+                        StrokeThickness="1"
+                        Padding="10">
+
+                    <VerticalStackLayout Spacing="8">
+
+                        <Label Text="Phone Numbers"
+                               FontAttributes="Bold"
+                               FontSize="16"/>
+
+                        <CollectionView ItemsSource="{Binding PhoneNumbers}"
+                                        HeightRequest="130">
+
+                            <CollectionView.EmptyView>
+                                <Label Text="No phone numbers added."
+                                       TextColor="Gray"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
+                            </CollectionView.EmptyView>
+
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ContactPhone">
+
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          Padding="4">
+
+                                        <Label Grid.Column="0"
+                                               Text="{Binding PhoneNumber}"
+                                               VerticalOptions="Center"/>
+
+                                        <Button Grid.Column="1"
+                                                Text="Remove"
+                                                BackgroundColor="IndianRed"
+                                                Padding="10,4"
+                                                Command="{Binding BindingContext.RemovePhoneCommand,
+                                                    Source={x:Reference RootPage}}"
+                                                CommandParameter="{Binding .}"/>
+
+                                    </Grid>
+
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+
+                        </CollectionView>
+
+                    </VerticalStackLayout>
+
+                </Border>
+
+                <Entry Placeholder="Email"
+                       Keyboard="Email"
+                       Text="{Binding Email}"/>
+
+                <HorizontalStackLayout Spacing="8">
+
+                    <Button Text="{Binding SaveButtonText}"
+                            Command="{Binding SaveCommand}"/>
+
+                    <Button Text="Delete"
+                            Command="{Binding DeleteCommand}"
+                            BackgroundColor="IndianRed"/>
+
+                    <Button Text="Clear"
+                            Command="{Binding ClearCommand}"
+                            BackgroundColor="Gray"/>
+
+                </HorizontalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Contact List -->
         <CollectionView Grid.Row="1"
                         ItemsSource="{Binding Contacts}"
                         SelectionMode="Single"
                         SelectedItem="{Binding SelectedContact}">
+
             <CollectionView.EmptyView>
-                <Label Text="No contacts yet." HorizontalOptions="Center" />
+                <Label Text="No contacts yet."
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"/>
             </CollectionView.EmptyView>
 
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:PhoneContact">
-                    <VerticalStackLayout Padding="8">
-                        <Label Text="{Binding Name}" FontAttributes="Bold" FontSize="16" />
-                        <Label Text="{Binding PhoneNumber}" />
-                        <Label Text="{Binding Email}" TextColor="Gray" />
-                    </VerticalStackLayout>
+
+                    <Border Stroke="#D0D0D0"
+                            StrokeThickness="1"
+                            Padding="10"
+                            Margin="0,4">
+
+                        <VerticalStackLayout Spacing="4">
+
+                            <Label Text="{Binding Name}"
+                                   FontAttributes="Bold"
+                                   FontSize="16"/>
+
+                            <Label Text="{Binding PhoneNumber}"
+                                   FontSize="14"
+                                   LineBreakMode="WordWrap"/>
+
+                            <Label Text="{Binding Email}"
+                                   TextColor="Gray"
+                                   FontSize="13"/>
+
+                        </VerticalStackLayout>
+
+                    </Border>
+
                 </DataTemplate>
             </CollectionView.ItemTemplate>
+
         </CollectionView>
 
     </Grid>
